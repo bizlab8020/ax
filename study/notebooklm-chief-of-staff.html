@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotebookLM 비서실장 학습노트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study: a calm, ordered desk ledger
+   IDEA a chief of staff's desk: tabbed binder of five weekly jobs, ruled like a planning office ledger
+   PICTURE the live desk at top: five tabs, each opening the job's result table, prompt and tip
+   COLOUR stone ground, black ink, brick accent for what changed, white panels
+   TYPE Schibsted Grotesk 800 for figures + IBM Plex Sans KR for Korean text
+   LAYOUT laptop: title across, desk 2/3 + ruled figure column 1/3; phone: title, desk, figures */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#ece8e2);--panel:light-dark(#fff,#211e1b);--rule:light-dark(#cfcac2,#3a3530);--soft:light-dark(#5c564f,#a9a198);--brick:light-dark(#c8371e,#ef6a4f);--tint:light-dark(#f6e3dd,#3a201a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Schibsted Grotesk","IBM Plex Sans KR",sans-serif;letter-spacing:-.02em;line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px);font-weight:800}
+h2{font-size:clamp(24px,2.8vw,32px);font-weight:800;margin-bottom:14px}
+h3{font-size:18px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:17px;color:var(--soft);margin-top:12px}
+.src{font-size:13px;color:var(--soft)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--rule);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:6px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);outline:2px solid var(--brick)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:stretch}
+.desk{background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.tabs{display:flex;overflow-x:auto;border-bottom:2px solid var(--ink);background:var(--bg)}
+.tabs button{flex:none;font:600 15px/1 "IBM Plex Sans KR",sans-serif;color:var(--soft);background:none;border:0;border-right:1px solid var(--rule);padding:0 16px;min-height:48px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs button:focus-visible{outline:3px solid var(--brick);outline-offset:-3px}
+.pane{padding:20px clamp(16px,2.4vw,28px);flex:1}
+.pane .what{font-size:17px;margin-bottom:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:13px;border-bottom:2px solid var(--ink)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.moved{color:var(--brick);font-weight:700;white-space:nowrap}
+.gap{background:var(--tint);color:var(--brick);font-weight:700;padding:1px 6px;border-radius:4px}
+.prompt{margin-top:16px;border:1px solid var(--rule);border-radius:8px;background:var(--bg)}
+.prompt header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-bottom:1px solid var(--rule);font-size:13px;color:var(--soft)}
+pre{margin:0;padding:12px 14px;white-space:pre-wrap;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.btn{font:600 14px/1 "IBM Plex Sans KR",sans-serif;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--ink);color:var(--bg)}
+.btn:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.tip{margin-top:14px;font-size:15px;padding-left:12px;border-left:3px solid var(--brick)}
+.figs{display:grid;align-content:start;border-top:2px solid var(--ink)}
+.fig1{padding:14px 0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:baseline}
+.fig1 b{font:800 clamp(26px,3vw,36px)/1 "Schibsted Grotesk",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.fig1 span{font-size:15px;color:var(--soft)}
+.fig1.hot b{color:var(--brick)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
+.card h3{margin-bottom:8px}
+.alt{background:var(--panel);border-block:1px solid var(--rule)}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:10px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:12px}
+ol.steps input{width:24px;height:24px;margin:2px 10px;accent-color:var(--brick);cursor:pointer}
+ol.steps li.done{opacity:.6}
+ol.steps li.done strong{text-decoration:line-through}
+ol.steps strong{display:block}
+ol.steps small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
+.prog{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.bar{flex:1;height:10px;background:var(--rule);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brick);width:0;transition:width .3s}
+.routine{display:flex;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--ink);margin:10px 0 16px}
+.routine div{display:flex;align-items:center;justify-content:center;font:800 18px "Schibsted Grotesk",sans-serif;color:#fff;border-right:2px solid var(--panel)}
+.rlist{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.rlist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:baseline}
+.rlist .sw{width:14px;height:14px;border-radius:3px;display:inline-block}
+.rlist b{white-space:nowrap}
+ul.plain{margin:0;padding-left:20px}
+ul.plain li{margin-bottom:6px}
+details.q{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:0 16px;margin-bottom:10px}
+details.q summary{cursor:pointer;font-weight:600;padding:14px 0;min-height:44px}
+details.q div{padding-bottom:14px;color:var(--soft)}
+footer{font-size:13px;color:var(--soft)}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft);text-align:left}.routine div{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:0">
+<div class="wrap">
+<h1>노트북 하나로 연봉 18만 달러짜리 비서실장 업무를 무료로</h1>
+<p class="lede">Mother Using AI 뉴스레터(Yevheniya, 2026년 12월 6일) 학습 노트. 핵심은 하나입니다. 자료를 그냥 던져 넣지 말고, 노트북에 <strong>직무 설명서</strong>를 먼저 주면 매주 반복되는 다섯 가지 일을 대신 해 준다는 것.</p>
+
+<div class="top">
+<section class="desk" aria-label="비서실장 데스크: 다섯 가지 업무">
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="pane" id="pane" role="tabpanel"></div>
+</section>
+
+<aside class="figs" aria-label="기사 속 숫자">
+<div class="fig1 hot"><b>$181,977</b><span>Productboard 비서실장(CEO 직속) 기본급 하한. 상한 $209,311</span></div>
+<div class="fig1"><b>44개</b><span>텍사스 카일(Kyle)시 주간 보고서, 1월 9일~11월 20일</span></div>
+<div class="fig1"><b>12.4만</b><span>단어 수. 여기에 4시간 35분짜리 시의회 회의 영상 1개</span></div>
+<div class="fig1"><b>5가지</b><span>매주 하는 일: 월요 브리핑, 결정 이력, 회의 준비, 음성 브리핑, 완성 문서</span></div>
+<div class="fig1"><b>48%</b><span>전체 작업에 쓴 무료 플랜 5시간 한도. 주간 한도로는 6%</span></div>
+<p class="src" style="margin-top:10px">비서실장 공고들의 연봉 범위는 $125,000~$286,000(기사 기준, 12월 4일 확인).</p>
+</aside>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="섹션">
+<a href="#idea">핵심 개념</a><a href="#setup">셋업 8단계</a><a href="#instr">커스텀 지시문</a><a href="#friday">금요일 루틴</a><a href="#plan">무료 플랜</a><a href="#apply">내 일에 적용</a><a href="#quiz">셀프 체크</a>
+</nav>
+
+<section class="band" id="idea">
+<div class="wrap">
+<h2>"제일 시끄러운 것"이 아니라 "내가 시킨 일"에 답하게 만든다</h2>
+<div class="cols">
+<div class="card"><h3>문제</h3><p>독자 댓글: "자료 더미를 통째로 넣으면 그 안에서 가장 시끄러운 내용에 맞춘 답이 나온다." 일반 채팅은 실제로 그렇습니다.</p></div>
+<div class="card"><h3>해법</h3><p>노트북(=한 프로젝트 폴더)에 자료를 소스로 넣고, <strong>커스텀 지시문</strong>으로 역할·규칙·다섯 가지 업무 이름을 정해 둡니다. 이후엔 "MONDAY BRIEF"처럼 업무 이름만 부르면 됩니다.</p></div>
+<div class="card"><h3>신뢰의 근거</h3><p>모든 사실·숫자·날짜에 인용 번호가 붙고, 클릭하면 원문 구절이 열립니다. 소스에 없으면 <span class="gap">Not in my notes.</span>라고 쓰게 해서 빈칸을 지어내지 않습니다.</p></div>
+</div>
+<p class="src" style="margin-top:14px">용어: 기사에선 NotebookLM을 2026년 7월 Google이 붙인 새 이름 "Gemini Notebook"으로 부릅니다(notebook.google.com). 11월 16일 추가된 "사이트" 기능으로 소스에서 작은 앱(데스크)을 만들 수 있습니다.</p>
+</div>
+</section>
+
+<section class="band alt" id="setup">
+<div class="wrap">
+<h2>한 번 앉아서 끝내는 셋업 8단계 (약 1시간, 무료 계정)</h2>
+<div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt" style="white-space:nowrap">0 / 8</span><button class="btn" id="reset" type="button">초기화</button></div>
+<ol class="steps" id="steps"></ol>
+<div class="card" style="margin-top:20px">
+<h3>처음 넣을 소스 10개</h3>
+<ul class="plain" id="ten"></ul>
+</div>
+</div>
+</section>
+
+<section class="band" id="instr">
+<div class="wrap">
+<h2>커스텀 지시문: 이게 이 시스템의 심장입니다</h2>
+<p>설정 위치: 오른쪽 위 점 세 개 → <strong>Configure Chat</strong> → <strong>Custom</strong> → 붙여넣기 → Save. 영어 원문은 기사 그대로, 한국어판은 학습용 번역입니다(한국어 자료로 쓸 때 사용).</p>
+<div class="cols">
+<div class="prompt"><header><span>영어 원문</span><button class="btn" data-copy="en" type="button">복사</button></header><pre id="en"></pre></div>
+<div class="prompt"><header><span>한국어판 (번역)</span><button class="btn" data-copy="ko" type="button">복사</button></header><pre id="ko"></pre></div>
+</div>
+<p class="tip">규칙 5가지가 품질을 만듭니다: 소스만 사용 · 날짜는 원문 그대로 · 두 소스가 다르면 둘 다 보여주고 최신 표시 · 없으면 "Not in my notes" · 담당자 없으면 "owner not named".</p>
+</div>
+</section>
+
+<section class="band alt" id="friday">
+<div class="wrap">
+<h2>금요일 15분이면 데스크가 최신 상태로 유지됩니다</h2>
+<p>데스크는 노트북에 들어 있는 것만 압니다. 그래서 매주 금요일 이 순서로 갱신합니다.</p>
+<div class="routine" id="routine" role="img" aria-label="금요일 루틴 15분 시간 배분"></div>
+<ul class="rlist" id="rlist"></ul>
+</div>
+</section>
+
+<section class="band" id="plan">
+<div class="wrap">
+<h2>무료 플랜으로 충분한가: 이 글의 모든 작업이 한도의 절반 이하</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>항목</th><th>무료 플랜</th><th>메모</th></tr></thead>
+<tbody>
+<tr><td>노트북당 소스</td><td>최대 50개</td><td>소스당 50만 단어 또는 200MB</td></tr>
+<tr><td>사용 한도</td><td>5시간마다 리필, 주간 상한</td><td>AI Plus는 2배, AI Pro는 4배</td></tr>
+<tr><td>소스 형식</td><td>PDF, Docs, Slides, Sheets, 웹, YouTube, 오디오, 이미지, 텍스트</td><td>Sheets로 트래커 연결 가능</td></tr>
+<tr><td>사이트(데스크 앱)</td><td>사용 가능</td><td>만 18세 이상</td></tr>
+<tr><td>교차 검색</td><td>불가</td><td>업무 영역마다 노트북 하나</td></tr>
+</tbody></table></div>
+<p class="src" style="margin-top:10px">출처: 기사에 인용된 Google 도움말(2026년 12월 4일 기준). 사용량 확인은 Settings → Usage.</p>
+</div>
+</section>
+
+<section class="band alt" id="apply">
+<div class="wrap">
+<h2>내 일에 옮기면: 셀러·소규모 사업자용 노트북 예시</h2>
+<div class="cols">
+<div class="card"><h3>노트북 이름</h3><p>"비서실장 · 스마트스토어 운영 · 2026"처럼 업무 영역 + 연도. 영역이 다르면 노트북을 나눕니다.</p></div>
+<div class="card"><h3>넣을 자료</h3><p>주간 매출 리포트, 거래처·협력사와 주고받은 메일(약속한 내용), 광고 성과 시트, 촬영·입고 일정, 계약서·견적서.</p></div>
+<div class="card"><h3>바로 써먹을 질문</h3><p>"MONDAY BRIEF. 오늘은 12월 7일 월요일." · "DECISIONS: 무료배송 기준" · "MEETING PREP: 다음 주 공급사 미팅"</p></div>
+</div>
+<p class="src" style="margin-top:12px">이 섹션은 기사 내용을 바탕으로 한 적용 예시이며 기사 원문에는 없습니다.</p>
+</div>
+</section>
+
+<section class="band" id="quiz">
+<div class="wrap">
+<h2>셀프 체크: 눌러서 답 확인</h2>
+<div id="qs"></div>
+</div>
+</section>
+
+<footer class="band" style="padding-top:0">
+<div class="wrap">원문: "I Built a Free Chief of Staff in NotebookLM for a $181,977 Job", Yevheniya, Mother Using AI(Substack), 2026년 12월 6일. 카일시는 이 노트북을 만들거나 검토하지 않았습니다. 다음 단계로 저자는 금요일 루틴을 일정에 맞춰 자동 실행하는 방법을 예고했습니다.</div>
+</footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jobs=[
+{k:'MONDAY BRIEF',t:'월요 브리핑',what:'월요일 아침, 첫 메일 전에. 열려 있는 일, 누가 누구에게 무엇을 약속했는지, 14일 안의 마감, 지난주 대비 바뀐 것.',
+ head:['요청 항목','이전 약속일','새 약속일'],rows:[['주택 평가 보고서','2026-12-01','2027-01-05'],['빌보드(옥외광고) 규정','2026-12-01','2026-12-15']],
+ note:'최신 보고서의 미결 요청 23건을 담당자·약속일과 함께 나열하고, 11월 13일→20일 사이 바뀐 날짜를 한 답에 모두 인용과 함께 보여줌. 한 주에 바뀐 약속일은 11개.',
+ p:'MONDAY BRIEF. Today is Monday 7 December.',tip:'왼쪽 소스 목록에서 최신 2~3개만 체크하면 최신 주가 답을 이끕니다.'},
+{k:'DECISIONS',t:'결정 이력',what:'아침을 잡아먹는 질문: "그거 뭐로 결정했지? 언제? 나중에 바뀌었나?"',
+ head:['날짜','결정','이후 변화'],rows:[['2026년 5월~10월','교차로 회전교차로·신호등 관련 결정 7건','시간순 정렬'],['10월 20일','Bunton Creek–Lehman 교차로: 신호등 채택','원래는 회전교차로 계획'],['10월 20일','Bunton Creek–Goforth 교차로: 회전교차로 유지','같은 날 결정']],
+ note:'다섯 달에 걸친 결정 7건을 오래된 순으로 정리. 작은 인용 번호를 누르면 해당 보고서의 그 구절이 열림.',
+ p:'DECISIONS: roundabouts or traffic signals at the city\'s intersections.',tip:'주제는 하나만. 이번 주 가장 많이 나온 주제를 골라 답을 노트로 저장하세요.'},
+{k:'MEETING PREP',t:'회의 준비',what:'사람 또는 프로젝트 미팅 전 한 페이지: 요청 사항, 우리가 약속한 것, 미결, 알아야 할 숫자, 질문 3개.',
+ head:['항목','금액·내용'],rows:[['Bebee Road 계약 변경 No.5','$311,604.00'],['계약 총액','$5,059,854.52'],['총 공사 예산','<span class="gap">Not in my notes.</span>'],['질문 예시','2026년 11월 30일 완공인가, 12월 9일인가?']],
+ note:'서로 다른 3주의 보고서에서 숫자를 끌어왔고, 소스에 없는 공사 예산은 지어내지 않고 "Not in my notes"라고 씀.',
+ p:'MEETING PREP: Bebee Road project, meeting on 1 December.',tip:'"소스에 없으면 없다고 말하라"는 지시문 덕분에 빈칸이 정직하게 드러납니다.'},
+{k:'WEEKLY BRIEFING',t:'음성 브리핑',what:'Audio Overview의 Brief 형식: 한 명의 목소리, 2분 이내. 출근길에 듣는 주간 요약.',
+ head:['설정','값'],rows:[['형식','Brief'],['선택한 소스','최신 보고서 2개'],['포커스 지시','이번 주 중요한 변화 5가지, 들어야 할 순서대로'],['결과 길이','1분 47초']],
+ note:'노트북 안에서 재생되고 다운로드도 가능. 백그라운드에서 만들어짐.',
+ p:'WEEKLY BRIEFING: the week\'s five most important changes, in the order I should hear them.',tip:'Customize Audio Overview 창의 포커스 입력란에 비서실장처럼 써 주세요.'},
+{k:'FINISHED DOCUMENT',t:'완성 문서',what:'자료 더미를, 그걸 본 적 없는 사람에게 보낼 완성물로. 1페이지 메모, FAQ, 슬라이드 개요.',
+ head:['산출물','내용'],rows:[['브리핑 메모','1월에 새로 오는 시의원용: 모든 도로 프로젝트, 단계, 무엇을 기다리는지, 달력에 적을 날짜 5개'],['마인드맵','무엇이 무엇을 기다리는지로 묶음: 도로 3건이 같은 전력회사(PEC) 대기, 물탱크는 점용 협약·영구 전력 대기']],
+ note:'최신 보고서 4개 사용. 각 프로젝트마다 근거 보고서 날짜가 붙음. 마지막엔 5개 업무를 탭으로 묶은 "데스크" 사이트(미결 31건, 체크박스 유지)까지.',
+ p:'FINISHED DOCUMENT: a memo on every road project for a council member who starts in January.',tip:'데스크 만들기: "Make a site: Chief of Staff Desk, five tabs, one per job, from my notes and newest sources, with the source date on every item."'}
+];
+const tabs=document.getElementById('tabs'),pane=document.getElementById('pane');
+tabs.innerHTML=jobs.map((j,i)=>`<button type="button" role="tab" id="tab${i}" aria-selected="${i===0}" data-i="${i}">${i+1}. ${esc(j.t)}</button>`).join('');
+const show=i=>{
+ const j=jobs[i];
+ tabs.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-selected',k===i));
+ pane.setAttribute('aria-labelledby','tab'+i);
+ pane.innerHTML=`<p class="what">${esc(j.what)}</p>
+ <div class="scroll"><table class="stack"><thead><tr>${j.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${j.rows.map(r=>`<tr>${r.map((c,ci)=>`<td${i===0&&ci===2?' class="moved"':''}>${c.startsWith('<span')?c:esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <p class="src" style="margin-top:10px">${esc(j.note)}</p>
+ <div class="prompt"><header><span>이렇게 호출 · ${esc(j.k)}</span><button class="btn" type="button" data-copy="p${i}">복사</button></header><pre id="p${i}">${esc(j.p)}</pre></div>
+ <p class="tip">${esc(j.tip)}</p>`;
+};
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
+tabs.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const cur=jobs.findIndex((_,k)=>tabs.children[k].getAttribute('aria-selected')==='true');const n=(cur+(e.key==='ArrowRight'?1:jobs.length-1))%jobs.length;show(n);tabs.children[n].focus()});
+show(0);
+
+const steps=[
+['노트북 하나 만들기','notebook.google.com → New notebook. 이름은 "업무 · 팀 · 2026". 노트북끼리는 검색이 안 되니 업무 영역마다 하나.'],
+['소스 10개부터 넣기','링크 붙여넣기, 파일 업로드, Drive에서 선택. 무료 플랜은 50개까지.'],
+['모든 소스 이름에 날짜','점 세 개 → Rename source. "주간보고 · 11월 20일"처럼 종류+날짜를 매번 같은 형식으로.'],
+['커스텀 지시문 붙여넣기','Configure Chat → Custom. 아래 지시문 섹션의 복사 버튼 사용.'],
+['Web 끄기','채팅창 슬라이더 아이콘 → Web 끔(필요 없으면 Drive도). 내 자료 안에서만 답하게.'],
+['업무를 이름으로 부르기','"MONDAY BRIEF. Today is Monday 7 December." 브리핑 땐 최신 소스 2~3개만 체크.'],
+['좋은 답은 노트로 저장','답 아래 Save to note. 노트도 소스가 되어 다음 주 브리핑이 지난주 것을 읽음.'],
+['데스크 만들고 앱으로 설치','"Make a site: Chief of Staff Desk…" 입력 → Chrome 더보기 → 전송, 저장, 공유 → 페이지를 앱으로 설치.']
+];
+const KEY='cos-study-steps';
+let done=[];try{done=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){done=[]}
+const sEl=document.getElementById('steps');
+const renderSteps=()=>{
+ sEl.innerHTML=steps.map((s,i)=>`<li class="${done.includes(i)?'done':''}"><input type="checkbox" id="st${i}" data-i="${i}" ${done.includes(i)?'checked':''} aria-label="${i+1}단계 완료"><label for="st${i}"><strong>${i+1}. ${esc(s[0])}</strong><small>${esc(s[1])}</small></label></li>`).join('');
+ const n=done.length;document.getElementById('pbar').style.width=(n/steps.length*100)+'%';document.getElementById('ptxt').textContent=`${n} / ${steps.length}`;
+};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+sEl.addEventListener('change',e=>{const i=+e.target.dataset.i;done=e.target.checked?[...new Set([...done,i])]:done.filter(x=>x!==i);save();renderSteps()});
+document.getElementById('reset').addEventListener('click',()=>{done=[];save();renderSteps()});
+renderSteps();
+
+const ten=['최근 주간 업데이트·상태 보고서 4개','반복 회의 최근 3회 회의록','팀의 올해 목표·계획','업무와 담당자가 있는 트래커 시트(Google Sheets 가능)','내가 무언가를 약속한 보낸 메일(PDF 또는 텍스트)','향후 2주 캘린더(텍스트로 붙여넣기)','긴 회의 녹화 1개(YouTube 또는 오디오)','상사의 최근 업데이트','숫자가 필요한 계약서·예산·브리프','"Start here" 노트: 나는 누구, 무엇을 맡고, 누구에게 보고하는지'];
+document.getElementById('ten').innerHTML=ten.map(t=>`<li>${esc(t)}</li>`).join('');
+
+const EN=`You are my chief of staff. The sources in this notebook are my working pile: my notes, meeting notes, sent emails, reports, documents and recordings.
+
+How you work:
+- Answer only from my sources. Put a citation on every fact, name, number and date.
+- Write dates exactly as the source writes them. When two sources disagree, show both, each with its date, and say which one is newer.
+- When something is not in my sources, write "Not in my notes." Do not fill the gap.
+- Name the owner of every task when the source names one. If no owner is named, write "owner not named".
+- Plain words, short sentences. Use a table when there are more than three items.
+- Start with the answer. No introduction.
+
+Five jobs I will ask for by name:
+1. MONDAY BRIEF: what is open, who promised what to whom, what is due in the next 14 days, and what changed since the newest source before it. Table columns: item, owner, promised to, due date, status, source date.
+2. DECISIONS: for a topic I name, every decision about it in date order, oldest first: date, what was decided, who decided, what changed later.
+3. MEETING PREP: one page before a meeting with a person or on a project: what they asked for, what we promised them, what is still open, numbers I should know, three questions to ask.
+4. WEEKLY BRIEFING: the week's five most important changes in the order I should hear them.
+5. FINISHED DOCUMENT: turn the pile on a topic into a document for someone else (a one-page memo, an FAQ or a slide outline), written for a reader who has not seen my sources.`;
+const KO=`너는 나의 비서실장이다. 이 노트북의 소스는 내 업무 자료 더미다: 내 메모, 회의록, 보낸 메일, 보고서, 문서, 녹음.
+
+일하는 방식:
+- 내 소스에서만 답한다. 모든 사실, 이름, 숫자, 날짜에 인용을 단다.
+- 날짜는 소스에 적힌 그대로 쓴다. 두 소스가 다르면 둘 다 각 날짜와 함께 보여주고, 어느 쪽이 최신인지 말한다.
+- 소스에 없는 내용은 "내 자료에 없음"이라고 쓴다. 빈칸을 채우지 않는다.
+- 소스가 담당자를 밝히면 모든 업무의 담당자를 적는다. 없으면 "담당자 미지정"이라고 쓴다.
+- 쉬운 말, 짧은 문장. 항목이 셋보다 많으면 표를 쓴다.
+- 답부터 시작한다. 서론은 없다.
+
+내가 이름으로 부를 다섯 가지 업무:
+1. 월요 브리핑: 열려 있는 일, 누가 누구에게 무엇을 약속했는지, 14일 안의 마감, 직전 최신 소스 이후 바뀐 것. 표 열: 항목, 담당자, 약속 대상, 마감일, 상태, 소스 날짜.
+2. 결정 이력: 내가 정한 주제에 대한 모든 결정을 오래된 순으로: 날짜, 결정 내용, 결정자, 이후 변화.
+3. 회의 준비: 사람 또는 프로젝트 미팅 전 한 페이지: 상대가 요청한 것, 우리가 약속한 것, 아직 미결인 것, 알아야 할 숫자, 물어볼 질문 3개.
+4. 주간 브리핑: 이번 주 가장 중요한 변화 5가지를 내가 들어야 할 순서대로.
+5. 완성 문서: 한 주제의 자료를 다른 사람을 위한 문서(1페이지 메모, FAQ, 슬라이드 개요)로 만든다. 내 소스를 본 적 없는 독자를 위해 쓴다.`;
+document.getElementById('en').textContent=EN;
+document.getElementById('ko').textContent=KO;
+
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-copy]');if(!b)return;
+ const t=document.getElementById(b.dataset.copy).textContent;
+ try{await navigator.clipboard.writeText(t);b.textContent='복사됨'}catch(err){b.textContent='복사 실패: 직접 선택하세요'}
+ setTimeout(()=>{b.textContent='복사'},1800);
+});
+
+const rt=[['새 소스 2~3개 추가, 이름에 날짜',5,'#c8371e'],['월요 브리핑 요청 → 노트로 저장',3,'#141210'],['이번 주 소스로 Brief 음성 생성(백그라운드)',2,'#6b5f55'],['이번 주 최다 주제로 DECISIONS → 저장',3,'#8a2a17'],['50개에 가까우면 1년 넘은 소스 정리',2,'#a39a90']];
+document.getElementById('routine').innerHTML=rt.map(r=>`<div style="flex:${r[1]};background:${r[2]}">${r[1]}분</div>`).join('');
+document.getElementById('rlist').innerHTML=rt.map(r=>`<li><span class="sw" style="background:${r[2]}"></span><span><b>${r[1]}분</b> · ${esc(r[0])}</span></li>`).join('');
+
+const qs=[
+['노트북에 커스텀 지시문을 먼저 넣는 이유는?','자료를 그냥 넣으면 가장 "시끄러운" 내용에 맞춘 답이 나오기 때문. 역할·규칙·업무 이름을 주면 내가 시킨 일 기준으로 답한다.'],
+['월요 브리핑의 정확도를 높이는 소스 선택 요령은?','왼쪽 목록에서 최신 소스 2~3개만 체크해서 최신 주가 답을 이끌게 한다.'],
+['소스에 답이 없을 때 노트북은 무엇을 해야 하나?','"Not in my notes."라고 쓰고 빈칸을 채우지 않는다. 예: Bebee Road의 총 공사 예산.'],
+['답을 노트로 저장하면 무엇이 좋아지나?','노트도 소스가 되어, 다음 주 브리핑이 지난주 브리핑을 읽고 변화를 비교할 수 있다.'],
+['여러 업무 영역을 한 노트북에 섞으면 안 되는 이유는?','노트북끼리 교차 검색이 안 되고, 소스 50개 한도와 답의 초점이 흐려지기 때문. 영역마다 노트북 하나.'],
+['금요일 루틴에서 시간이 가장 많이 드는 단계는?','새 소스 2~3개를 추가하고 이름에 날짜를 넣는 것(5분). 데스크는 노트북에 있는 것만 알기 때문.']
+];
+document.getElementById('qs').innerHTML=qs.map((q,i)=>`<details class="q"><summary>Q${i+1}. ${esc(q[0])}</summary><div>${esc(q[1])}</div></details>`).join('');
+}
+</script>
+</body>
+</html>
