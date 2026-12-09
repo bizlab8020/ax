@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>웹소설 판타지 AI 공동집필 시스템</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --panel: #fffdf9; --ink: #23201c; --muted: #6f675d; --line: #e4ddd2;
+    --accent: #7a3e1d; --accent-soft: #f3e6dc; --ok: #2f6b3a; --ok-soft: #e3f0e2;
+    --warn: #8a5a00; --warn-soft: #fbefd5; --bad: #9b2c2c; --bad-soft: #f8e1df;
+    --mark: #ffe08a; --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.65;
+    display: grid; grid-template-columns: 248px 1fr;
+  }
+  aside {
+    background: #2a241f; color: #eee6dc; padding: 22px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  aside h1 { font-size: 16px; line-height: 1.4; margin: 0 8px 4px; }
+  aside .sub { font-size: 12px; color: #b3a898; margin: 0 8px 18px; }
+  aside .group { font-size: 11px; letter-spacing: .06em; color: #9d917f; margin: 18px 8px 6px; }
+  aside button {
+    display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left;
+    background: none; border: 0; color: inherit; font: inherit; font-size: 14px;
+    padding: 8px 10px; border-radius: 7px; cursor: pointer;
+  }
+  aside button:hover { background: #3a322b; }
+  aside button.active { background: #f3e6dc; color: #2a241f; font-weight: 600; }
+  aside .badge { font-size: 11px; background: #7a3e1d; color: #fff; border-radius: 99px; padding: 0 7px; }
+  main { padding: 32px 40px 80px; max-width: 1080px; width: 100%; }
+  section { display: none; }
+  section.active { display: block; }
+  h2 { font-size: 24px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  h3 { font-size: 17px; margin: 0 0 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+  input[type=number], input[type=text], textarea {
+    font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%;
+  }
+  textarea { resize: vertical; line-height: 1.7; }
+  textarea.mono, pre { font-family: var(--mono); font-size: 13px; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .btn {
+    font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 7px 14px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #63300f; }
+  .btn.small { font-size: 12px; padding: 4px 10px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  pre.prompt {
+    white-space: pre-wrap; word-break: break-word; background: #faf7f2; border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 16px; max-height: 420px; overflow-y: auto; margin: 10px 0 0;
+  }
+  .steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  .steps li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .steps li:first-child { border-top: 0; }
+  .steps input { margin-top: 5px; width: 17px; height: 17px; accent-color: var(--accent); }
+  .steps li.done span { color: var(--muted); text-decoration: line-through; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 26px; font-weight: 700; line-height: 1.3; }
+  .stat .h { font-size: 12px; color: var(--muted); }
+  .pill { display: inline-block; font-size: 12px; border-radius: 99px; padding: 1px 9px; font-weight: 600; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .notice { border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
+  .notice.warn { background: var(--warn-soft); color: #5e3d00; }
+  .notice.info { background: var(--accent-soft); color: #4d2610; }
+  .issues { list-style: none; margin: 0; padding: 0; }
+  .issues li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .issues li:first-child { border-top: 0; }
+  .issues .fix { color: var(--muted); font-size: 13px; }
+  .issues .ex { font-size: 13px; background: #faf7f2; border-radius: 6px; padding: 4px 8px; margin-top: 4px; }
+  .preview { white-space: pre-wrap; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; max-height: 520px; overflow-y: auto; line-height: 1.85; }
+  mark { background: var(--mark); border-radius: 3px; padding: 0 1px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tabs button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .tabs button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tabs button .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-left: 6px; vertical-align: middle; }
+  .md h1 { font-size: 22px; margin: 0 0 14px; }
+  .md h2 { font-size: 18px; margin: 24px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .md h3 { font-size: 16px; margin: 18px 0 6px; }
+  .md table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 10px 0; }
+  .md th, .md td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  .md th { background: #faf7f2; }
+  .md code { font-family: var(--mono); font-size: 13px; background: #f2ede5; padding: 1px 5px; border-radius: 4px; }
+  .md ul, .md ol { padding-left: 22px; }
+  .md p { margin: 8px 0; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: #2a241f; color: #fff; padding: 9px 18px; border-radius: 99px; font-size: 14px; transition: .2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .meter { height: 8px; background: #eee6da; border-radius: 99px; overflow: hidden; margin-top: 6px; position: relative; }
+  .meter > div { height: 100%; background: var(--accent); }
+  .meter .band { position: absolute; top: 0; bottom: 0; background: rgba(47,107,58,.25); }
+  table.log { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.log th, table.log td { border-top: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  table.log th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  @media (max-width: 860px) {
+    body { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; }
+    main { padding: 22px 16px 60px; }
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <h1>웹소설 판타지<br>AI 공동집필 시스템</h1>
+  <p class="sub" id="sideWork">작품 미설정</p>
+  <nav id="nav">
+    <div class="group">진행</div>
+    <button data-go="home">대시보드</button>
+    <button data-go="setup">작품 셋업 <span class="badge" id="setupBadge" hidden></span></button>
+    <button data-go="episode">회차 작업</button>
+    <button data-go="check">원고 점검</button>
+    <button data-go="continuity">연속성 점검 <span class="badge" id="contBadge" hidden>!</span></button>
+    <div class="group">문서</div>
+    <button data-go="docs">설정 문서 6종</button>
+    <button data-go="reference">기준 문서</button>
+    <button data-go="guide">가이드·주의사항</button>
+  </nav>
+</aside>
+
+<main>
+  <!-- 대시보드 -->
+  <section id="home">
+    <h2>대시보드</h2>
+    <p class="lead">단계마다 선택지를 고르면 AI가 설정 문서와 원고를 씁니다. 이 페이지는 프롬프트를 채워 복사하고, 설정 문서와 진행 상황을 브라우저에 저장합니다.</p>
+    <div class="grid3" style="margin-bottom:18px">
+      <div class="stat"><div class="k">다음 작업 회차</div><div class="v" id="statNext">1화</div><div class="h" id="statNextHint"></div></div>
+      <div class="stat"><div class="k">설정 문서</div><div class="v" id="statDocs">0 / 6</div><div class="h">셋업 결과를 붙여 넣은 문서 수</div></div>
+      <div class="stat"><div class="k">완료한 회차</div><div class="v" id="statDone">0화</div><div class="h" id="statCont"></div></div>
+    </div>
+    <div class="card">
+      <h3>사용 순서</h3>
+      <ol class="steps" id="steps"></ol>
+    </div>
+    <div class="card">
+      <h3>완료한 회차 기록</h3>
+      <div id="logWrap"></div>
+    </div>
+  </section>
+
+  <!-- 셋업 -->
+  <section id="setup">
+    <h2>작품 셋업</h2>
+    <p class="lead">작품 시작 시 1회. 새 대화에 셋업 프롬프트를 붙여 넣고 20단계를 진행하면 설정 문서 6종이 나옵니다.</p>
+    <div class="card">
+      <h3>1. 지식 파일 올리기</h3>
+      <p>Claude 프로젝트(또는 ChatGPT 프로젝트·GPTs)를 새로 만들고 아래 두 파일을 지식 파일로 올립니다.</p>
+      <div class="row">
+        <button class="btn" data-dl="01_장르프레임워크.md">01_장르프레임워크.md 다운로드</button>
+        <button class="btn" data-dl="02_스타일팩.md">02_스타일팩.md 다운로드</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>2. 셋업 프롬프트 붙여 넣기</h3>
+      <div class="row">
+        <button class="btn primary" data-copy-file="03_셋업프롬프트.md">셋업 프롬프트 복사</button>
+        <button class="btn" data-dl="03_셋업프롬프트.md">파일 다운로드</button>
+      </div>
+      <pre class="prompt" data-file="03_셋업프롬프트.md">불러오는 중…</pre>
+    </div>
+    <div class="card">
+      <h3>3. 결과를 한 번에 붙여 넣기</h3>
+      <p class="muted">20단계가 끝나고 AI가 출력한 6개 코드 블록을 통째로 붙여 넣으면, 블록 첫 줄의 파일명(10_~15_)을 보고 설정 문서로 나눠 저장합니다.</p>
+      <textarea id="bulkPaste" rows="8" class="mono" placeholder="```markdown&#10;10_작품기획서.md&#10;# 작품 기획서&#10;...&#10;```"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="bulkImport">설정 문서로 나눠 저장</button>
+        <span class="muted" id="bulkResult"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 회차 작업 -->
+  <section id="episode">
+    <h2>회차 작업</h2>
+    <p class="lead">회차마다 새 대화를 엽니다. 집필 프롬프트 → (설계 승인, 절단 지점 선택) → 원고 확정 → 같은 대화에서 기록 갱신 프롬프트.</p>
+    <div class="card">
+      <div class="grid2">
+        <div>
+          <label for="epN">이번 회차</label>
+          <input type="number" id="epN" min="1" value="1">
+        </div>
+        <div>
+          <label for="epMust">꼭 넣을 내용 (선택)</label>
+          <input type="text" id="epMust" placeholder="비워 두면 아웃라인대로 진행합니다">
+        </div>
+      </div>
+      <div id="epNotice" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">① 회차 집필 프롬프트</h3>
+        <button class="btn primary" id="copyWrite">복사</button>
+      </div>
+      <pre class="prompt" id="writePrompt"></pre>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">② 기록 갱신 프롬프트 <span class="muted">원고 확정 직후, 같은 대화에서</span></h3>
+        <button class="btn primary" id="copyRecord">복사</button>
+      </div>
+      <pre class="prompt" id="recordPrompt"></pre>
+    </div>
+    <div class="card">
+      <h3>③ 회차 완료 처리</h3>
+      <p class="muted">확정 원고를 붙여 두면 글자 수와 함께 기록하고, 다음 회차로 넘어갑니다. 갱신된 15_회차로그.md와 13_인물표.md는 프로젝트 지식에서 꼭 교체하세요.</p>
+      <label for="epSummary">핵심 사건 한 줄 (선택)</label>
+      <input type="text" id="epSummary" placeholder="예: 시험장에서 상태창을 처음 사용해 1차 시험 통과">
+      <label for="epText" style="margin-top:10px">확정 원고 (선택)</label>
+      <textarea id="epText" rows="5" placeholder="원고를 붙여 넣으면 글자 수가 기록되고, 연속성 점검에 쓸 수 있도록 보관됩니다."></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="epDone">이 회차 완료</button>
+        <button class="btn" id="epToCheck">원고 점검으로 보내기</button>
+        <span class="muted" id="epTextCount"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 원고 점검 -->
+  <section id="check">
+    <h2>원고 점검</h2>
+    <p class="lead">스타일 팩의 출력 전 점검표를 기계적으로 검사합니다. 표현 검출은 보조 수단이므로, 걸린 문장은 맥락을 보고 직접 판단하세요.</p>
+    <div class="card">
+      <textarea id="checkText" rows="12" placeholder="회차 원고를 붙여 넣으세요."></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="runCheck">점검하기</button>
+        <button class="btn" id="clearCheck">지우기</button>
+      </div>
+    </div>
+    <div id="checkOut" hidden>
+      <div class="grid3" style="margin-bottom:18px">
+        <div class="stat"><div class="k">글자 수 (공백 포함)</div><div class="v" id="cLen">0</div><div class="meter"><div class="band" id="cBand"></div><div id="cBar"></div></div><div class="h" id="cLenHint"></div></div>
+        <div class="stat"><div class="k">대사 비율</div><div class="v" id="cDia">0%</div><div class="h" id="cDiaHint">기준 40~60%</div></div>
+        <div class="stat"><div class="k">걸린 항목</div><div class="v" id="cIssues">0</div><div class="h" id="cNoSpace"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>점검 결과</h3><ul class="issues" id="issueList"></ul></div>
+        <div class="card"><h3>원고 미리보기 <span class="muted">걸린 표현 강조</span></h3><div class="preview" id="checkPreview"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 연속성 점검 -->
+  <section id="continuity">
+    <h2>연속성 점검</h2>
+    <p class="lead">10화마다. 최근 10화 원고를 붙여 넣으면 점검 프롬프트를 완성합니다. 회차 작업에서 보관한 원고가 있으면 불러올 수 있습니다.</p>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <label for="contText" style="margin:0">최근 10화 원고</label>
+        <button class="btn small" id="contLoad">보관한 최근 10화 불러오기</button>
+      </div>
+      <textarea id="contText" rows="10" style="margin-top:6px"></textarea>
+      <p class="muted" id="contCount"></p>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">연속성 점검 프롬프트</h3>
+        <div class="row">
+          <button class="btn" id="contMark">점검 완료로 표시</button>
+          <button class="btn primary" id="copyCont">복사</button>
+        </div>
+      </div>
+      <pre class="prompt" id="contPrompt"></pre>
+    </div>
+  </section>
+
+  <!-- 설정 문서 -->
+  <section id="docs">
+    <h2>설정 문서 6종</h2>
+    <p class="lead">브라우저에 자동 저장됩니다. 기록 갱신 결과를 반영한 뒤 다운로드해서 프로젝트 지식의 파일을 교체하세요.</p>
+    <div class="tabs" id="docTabs"></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <div><strong id="docName"></strong> <span class="muted" id="docDesc"></span></div>
+        <div class="row">
+          <span class="muted" id="docSaved"></span>
+          <button class="btn small" id="docCopy">복사</button>
+          <button class="btn small" id="docDl">다운로드</button>
+        </div>
+      </div>
+      <textarea id="docEditor" rows="22" class="mono"></textarea>
+    </div>
+    <div class="card" id="logAppendCard" hidden>
+      <h3>회차 로그에 행 추가</h3>
+      <p class="muted">기록 갱신 프롬프트가 출력한 15_회차로그.md 행을 붙여 넣으면 문서 끝에 추가합니다.</p>
+      <div class="row"><input type="text" id="logRow" placeholder="| 1 | ... | ... | ... | ... |" style="flex:1"><button class="btn" id="logAppend">추가</button></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="docDlAll">6종 합본 다운로드</button>
+      <button class="btn" id="exportAll">전체 백업(JSON)</button>
+      <button class="btn" id="importAllBtn">백업 불러오기</button>
+      <input type="file" id="importAll" accept="application/json" hidden>
+      <button class="btn" id="resetAll" style="margin-left:auto;color:var(--bad)">모든 데이터 초기화</button>
+    </div>
+  </section>
+
+  <!-- 기준 문서 -->
+  <section id="reference">
+    <h2>기준 문서</h2>
+    <p class="lead">프로젝트 지식에 상시 첨부하는 파일과 진행 프롬프트 원문입니다.</p>
+    <div class="tabs" id="refTabs"></div>
+    <div class="card">
+      <div class="row" style="justify-content:flex-end;margin-bottom:6px">
+        <button class="btn small" id="refCopy">원문 복사</button>
+        <button class="btn small" id="refDl">다운로드</button>
+      </div>
+      <div class="md" id="refBody"></div>
+    </div>
+  </section>
+
+  <!-- 가이드 -->
+  <section id="guide">
+    <h2>가이드·주의사항</h2>
+    <p class="lead">README.md 내용입니다.</p>
+    <div class="card md" id="guideBody"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ---------- 상수 ----------
+  const FILES = {
+    framework: { path: '01_장르프레임워크.md', label: '01 장르 프레임워크' },
+    style: { path: '02_스타일팩.md', label: '02 스타일 팩' },
+    setup: { path: '03_셋업프롬프트.md', label: '03 셋업 프롬프트' },
+    write: { path: 'prompts/04_회차집필.md', label: '04 회차 집필' },
+    record: { path: 'prompts/05_기록갱신.md', label: '05 기록 갱신' },
+    cont: { path: 'prompts/06_연속성점검.md', label: '06 연속성 점검' },
+    readme: { path: 'README.md', label: '가이드' },
+  };
+  const DOCS = [
+    { id: '10_작품기획서.md', desc: '제목, 로그라인, 장르, 톤, 시점, 목표 회차, 핵심 재미 3개' },
+    { id: '11_세계관바이블.md', desc: '무대·역사·세력·신앙·종족·일상' },
+    { id: '12_능력시스템규칙.md', desc: '힘의 원천, 등급표, 한계와 대가, 상태창 예시' },
+    { id: '13_인물표.md', desc: '인물별 말투·호칭·현재 상태 — 매 회차 갱신' },
+    { id: '14_플롯과아웃라인.md', desc: '큰 줄기, 아크, 회차별 아웃라인' },
+    { id: '15_회차로그.md', desc: '회차·핵심 사건·인물·새 설정·남은 떡밥 — 매 회차 갱신' },
+  ];
+  const LOG_HEADER = '# 회차 로그\n\n| 회차 | 핵심 사건 | 등장 인물 | 새로 공개된 설정 | 남은 떡밥 |\n|---|---|---|---|---|\n';
+  const STEPS = [
+    'Claude 프로젝트(또는 ChatGPT 프로젝트·GPTs)를 만들고 01 장르 프레임워크, 02 스타일 팩을 지식 파일로 올린다',
+    '새 대화에서 셋업 프롬프트로 20단계를 진행하고 설정 문서 6종을 받는다',
+    '설정 문서 6종을 이 페이지와 프로젝트 지식에 추가한다',
+    '회차마다 새 대화에서 집필 프롬프트 → 기록 갱신 프롬프트를 진행한다',
+    '갱신된 회차 로그와 인물표를 프로젝트 지식에서 교체한다',
+    '10화마다 연속성 점검을 한다',
+  ];
+  const KEY = 'wnf-cowriter-v1';
+  const raw = {};
+
+  // ---------- 상태 ----------
+  const defaults = () => ({
+    steps: [], docs: Object.fromEntries(DOCS.map(d => [d.id, d.id === '15_회차로그.md' ? LOG_HEADER : ''])),
+    next: 1, episodes: [], lastContAt: 0, currentDoc: DOCS[0].id, currentRef: 'framework',
+  });
+  let S;
+  try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = defaults(); }
+  const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+  // ---------- 유틸 ----------
+  const $ = id => document.getElementById(id);
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1600); };
+  async function copy(text, msg = '복사했습니다') {
+    try { await navigator.clipboard.writeText(text); }
+    catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    toast(msg);
+  }
+  function download(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+    a.download = name.split('/').pop(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 500);
+  }
+  const fmt = n => n.toLocaleString('ko-KR');
+
+  // ---------- 마크다운 렌더 ----------
+  function inline(s) {
+    return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => /^https?:/.test(u) ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t);
+  }
+  function md(src) {
+    const lines = src.replace(/\r/g, '').split('\n'); let out = '', i = 0;
+    const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+    while (i < lines.length) {
+      const l = lines[i];
+      if (/^```/.test(l)) { let b = []; i++; while (i < lines.length && !/^```/.test(lines[i])) b.push(lines[i++]); i++; out += `<pre class="prompt">${esc(b.join('\n'))}</pre>`; continue; }
+      const h = l.match(/^(#{1,4})\s+(.*)/); if (h) { out += `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`; i++; continue; }
+      if (/^\s*\|/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-+/.test(lines[i + 1])) {
+        out += '<table><thead><tr>' + cells(l).map(c => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>'; i += 2;
+        while (i < lines.length && /^\s*\|/.test(lines[i])) out += '<tr>' + cells(lines[i++]).map(c => `<td>${inline(c)}</td>`).join('') + '</tr>';
+        out += '</tbody></table>'; continue;
+      }
+      if (/^\s*([-*•]|\d+\.)\s+/.test(l)) {
+        const ordered = /^\s*\d+\./.test(l); out += ordered ? '<ol>' : '<ul>';
+        while (i < lines.length && /^\s*([-*•]|\d+\.)\s+/.test(lines[i])) out += `<li>${inline(lines[i++].replace(/^\s*([-*•]|\d+\.)\s+/, ''))}</li>`;
+        out += ordered ? '</ol>' : '</ul>'; continue;
+      }
+      if (!l.trim()) { i++; continue; }
+      let p = []; while (i < lines.length && lines[i].trim() && !/^(#|```|\s*\||\s*([-*•]|\d+\.)\s)/.test(lines[i])) p.push(lines[i++]);
+      if (!p.length) p.push(lines[i++]);
+      out += `<p>${inline(p.join(' '))}</p>`;
+    }
+    return out;
+  }
+
+  // ---------- 탐색 ----------
+  function go(id) {
+    document.querySelectorAll('main section').forEach(s => s.classList.toggle('active', s.id === id));
+    document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.go === id));
+    if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    window.scrollTo(0, 0);
+    refresh();
+  }
+  document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.go));
+
+  // ---------- 화면 갱신 ----------
+  const docsFilled = () => DOCS.filter(d => { const v = (S.docs[d.id] || '').trim(); return v && v !== LOG_HEADER.trim(); }).length;
+  const contDue = () => S.episodes.length > 0 && S.next - 1 - S.lastContAt >= 10;
+  function title() { const m = (S.docs['10_작품기획서.md'] || '').match(/(?:제목|작품명)\s*[:：]\s*\**\s*(.+)/); return m ? m[1].replace(/\*+/g, '').trim() : ''; }
+
+  function refresh() {
+    const filled = docsFilled();
+    const t = title();
+    $('sideWork').textContent = t ? `《${t}》 · 다음 ${S.next}화` : (filled ? `다음 ${S.next}화` : '작품 미설정');
+    $('setupBadge').hidden = filled === 6; $('setupBadge').textContent = `${filled}/6`;
+    $('contBadge').hidden = !contDue();
+    $('statNext').textContent = S.next + '화';
+    $('statNextHint').textContent = S.next <= 3 ? ['1화: 결핍과 출발점을 첫 1,000자 안에', '2화: 주인공의 우위를 처음 사용', '3화: 첫 사이다 장면 필수'][S.next - 1] : (S.next % 10 === 1 && S.next > 1 ? '연속성 점검 시점입니다' : '');
+    $('statDocs').textContent = `${filled} / 6`;
+    $('statDone').textContent = S.episodes.length + '화';
+    $('statCont').textContent = contDue() ? '연속성 점검이 필요합니다' : (S.lastContAt ? `${S.lastContAt}화까지 점검 완료` : '10화마다 연속성 점검');
+    renderSteps(); renderLog(); renderEpisode(); renderCont(); renderDocTabs();
+  }
+
+  function renderSteps() {
+    $('steps').innerHTML = STEPS.map((s, i) => `<li class="${S.steps[i] ? 'done' : ''}"><input type="checkbox" id="st${i}" ${S.steps[i] ? 'checked' : ''}><span><label for="st${i}" style="all:unset;cursor:pointer">${esc(s)}</label></span></li>`).join('');
+    STEPS.forEach((_, i) => $('st' + i).onchange = e => { S.steps[i] = e.target.checked; save(); renderSteps(); });
+  }
+  function renderLog() {
+    if (!S.episodes.length) { $('logWrap').innerHTML = '<p class="muted">아직 완료한 회차가 없습니다. 회차 작업에서 원고를 확정하면 여기에 쌓입니다.</p>'; return; }
+    $('logWrap').innerHTML = '<table class="log"><thead><tr><th>회차</th><th>핵심 사건</th><th>글자 수</th><th>완료일</th><th></th></tr></thead><tbody>' +
+      S.episodes.slice().reverse().map(e => {
+        const ok = e.len >= 5000 && e.len <= 5500;
+        return `<tr><td>${e.n}화</td><td>${esc(e.summary || '—')}</td><td>${e.len ? `<span class="pill ${ok ? 'ok' : 'warn'}">${fmt(e.len)}자</span>` : '—'}</td><td class="muted">${esc(e.date)}</td><td><button class="btn small" data-del="${e.n}">삭제</button></td></tr>`;
+      }).join('') + '</tbody></table>';
+    $('logWrap').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+      if (!confirm(`${b.dataset.del}화 기록을 삭제할까요?`)) return;
+      S.episodes = S.episodes.filter(e => e.n !== +b.dataset.del); save(); refresh();
+    });
+  }
+
+  // ---------- 회차 작업 ----------
+  const MUST_PH = '[선택 입력입니다. 비워 두면 아웃라인대로 진행합니다.]';
+  function writePrompt() {
+    const n = $('epN').value || S.next, must = $('epMust').value.trim();
+    return (raw.write || '').replaceAll('[N]', n).replace(MUST_PH, must || '없음 (아웃라인대로 진행)');
+  }
+  const recordPrompt = () => (raw.record || '').replaceAll('[N]', $('epN').value || S.next);
+  function renderEpisode() {
+    if (document.activeElement !== $('epN')) $('epN').value = S.next;
+    $('writePrompt').textContent = writePrompt();
+    $('recordPrompt').textContent = recordPrompt();
+    const n = +$('epN').value, notes = [];
+    if (docsFilled() < 6) notes.push(['warn', `설정 문서가 ${docsFilled()}/6만 채워져 있습니다. 셋업을 먼저 끝내고 프로젝트 지식에 올려야 연속성이 유지됩니다.`]);
+    if (n === 1) notes.push(['info', '1화 규칙: 주인공의 결핍과 특수한 출발점(회귀·각성·빙의 등)을 첫 1,000자 안에 제시합니다.']);
+    if (n === 2) notes.push(['info', '2화 규칙: 주인공이 가진 우위(정보·능력·지식)를 처음 사용합니다.']);
+    if (n === 3) notes.push(['info', '3화 규칙: 첫 사이다 장면(무시하던 인물을 꺾음, 위기 돌파)을 반드시 넣습니다.']);
+    if (contDue()) notes.push(['warn', `마지막 연속성 점검 이후 ${S.next - 1 - S.lastContAt}화가 지났습니다. 다음 회차 전에 연속성 점검을 권합니다.`]);
+    $('epNotice').innerHTML = notes.map(([k, t]) => `<div class="notice ${k}">${esc(t)}</div>`).join('');
+  }
+  $('epN').oninput = renderEpisode; $('epMust').oninput = renderEpisode;
+  $('copyWrite').onclick = () => copy(writePrompt(), '회차 집필 프롬프트를 복사했습니다');
+  $('copyRecord').onclick = () => copy(recordPrompt(), '기록 갱신 프롬프트를 복사했습니다');
+  $('epText').oninput = () => { const v = $('epText').value; $('epTextCount').textContent = v ? `공백 포함 ${fmt(v.length)}자` : ''; };
+  $('epDone').onclick = () => {
+    const n = +$('epN').value; if (!n) return;
+    if (S.episodes.some(e => e.n === n) && !confirm(`${n}화 기록이 이미 있습니다. 덮어쓸까요?`)) return;
+    const text = $('epText').value;
+    S.episodes = S.episodes.filter(e => e.n !== n);
+    S.episodes.push({ n, summary: $('epSummary').value.trim(), len: text.length, text, date: new Date().toLocaleDateString('ko-KR') });
+    S.episodes.sort((a, b) => a.n - b.n);
+    S.next = Math.max(S.next, n + 1); save();
+    $('epSummary').value = ''; $('epText').value = ''; $('epMust').value = ''; $('epTextCount').textContent = '';
+    $('epN').value = S.next;
+    toast(`${n}화 완료. 회차 로그와 인물표를 교체하세요`); refresh();
+  };
+  $('epToCheck').onclick = () => { $('checkText').value = $('epText').value; go('check'); runCheck(); };
+
+  // ---------- 원고 점검 ----------
+  const RULES = [
+    { name: '~하는 것이었다 / ~인 것이다', re: /[는은인던한된할][ ]?것이었다|인 것이다|는 것이다|한 것이다/g, max: 0, fix: '~했다 / ~이다로 끊습니다' },
+    { name: '마치 ~처럼 (회차당 1회까지)', re: /마치[^.!?\n]{0,30}?(처럼|같[이은았])/g, max: 1, fix: '비유는 회차당 1회, 나머지는 구체적 행동으로' },
+    { name: '그 순간 / 바로 그때', re: /그 순간|그순간|바로 그때/g, max: 0, fix: '사건 자체로 바로 들어갑니다' },
+    { name: '감정 상투어', re: /심장이 쿵|가슴이 쿵|등골이 서늘|등골이 오싹|소름이 돋았다/g, max: 0, fix: '인물의 행동과 신체 반응을 새로 묘사합니다' },
+    { name: '알 수 없는 감정', re: /알 수 없는 (감정|기분|느낌)/g, max: 0, fix: '감정 이름 대신 생각과 행동으로 보여줍니다' },
+    { name: '깨달았다 (해설식 정리)', re: /깨달았다|깨닫게 되었다/g, max: 0, fix: '깨달음을 대사나 행동으로 보여줍니다' },
+    { name: '숨을 들이켰다 / 침을 삼켰다 (회차당 1회 이하)', re: /숨을 (들이켰|들이쉬었|삼켰)|침을 (꿀꺽 )?삼켰/g, max: 1, fix: '반복 반응은 회차당 1회 이하' },
+    { name: '어쩌면 / 아마도 / 왠지', re: /어쩌면|아마도|왠지/g, max: 2, fix: '단정형으로 씁니다' },
+    { name: '~적인 한자어 남발', re: /[가-힣]{2}적(인|으로|이다)/g, max: 4, fix: '구체적인 동사와 형용사로 바꿉니다' },
+    { name: '~에 의해 ~되었다 (피동 번역투)', re: /에 의해(서)?/g, max: 0, fix: '주어를 세워 능동으로 씁니다' },
+    { name: '그녀 / 그의 반복', re: /그녀|그의/g, max: 4, fix: '이름이나 호칭을 쓰고, 가능하면 생략합니다' },
+    { name: '"~라고 말했다" 대사 지시문', re: /(라고|하고|며) (말했다|대답했다|물었다|외쳤다)/g, max: 0, fix: '지시문을 생략하거나 행동으로 화자를 알립니다' },
+    { name: '예고형 마무리 문장', re: /모든 (일|것)의 시작이었다|그때는 (아직 )?몰랐다|알지 못했다\.$/gm, max: 0, fix: '장면 안의 행동·대사·새 정보로 끝냅니다' },
+  ];
+  const isDialogue = s => /^\s*["“'‘「『]/.test(s);
+  function sentences(text) {
+    const out = [];
+    text.split(/\n+/).forEach(line => { const parts = line.match(/[^.!?…]+[.!?…]+["”’」』]?|[^.!?…]+$/g); if (parts) parts.forEach(p => p.trim() && out.push(p.trim())); });
+    return out;
+  }
+  function ending(s) { const c = s.replace(/["”’」』\]\s.!?…~]+$/g, ''); return c.slice(-2); }
+
+  function runCheck() {
+    const text = $('checkText').value; if (!text.trim()) { $('checkOut').hidden = true; return; }
+    $('checkOut').hidden = false;
+    const issues = []; const marks = [];
+    const len = text.length, noSpace = text.replace(/\s/g, '').length;
+    $('cLen').textContent = fmt(len);
+    $('cNoSpace').textContent = `공백 제외 ${fmt(noSpace)}자`;
+    const scale = 7000;
+    $('cBar').style.width = Math.min(100, len / scale * 100) + '%';
+    $('cBand').style.left = (5000 / scale * 100) + '%'; $('cBand').style.width = (500 / scale * 100) + '%';
+    const lenOk = len >= 5000 && len <= 5500;
+    $('cLenHint').innerHTML = lenOk ? '<span class="pill ok">기준 5,000~5,500자 충족</span>' : `<span class="pill warn">${len < 5000 ? fmt(5000 - len) + '자 부족' : fmt(len - 5500) + '자 초과'}</span>`;
+
+    // 대사 비율
+    const dia = (text.match(/["“][^"”]*["”]/g) || []).join('').length;
+    const ratio = len ? Math.round(dia / len * 100) : 0;
+    $('cDia').textContent = ratio + '%';
+    $('cDiaHint').innerHTML = (ratio >= 40 && ratio <= 60) ? '<span class="pill ok">기준 40~60% 충족</span>' : `<span class="pill warn">기준 40~60%</span>`;
+
+    // 금지 표현
+    RULES.forEach(r => {
+      const found = [...text.matchAll(r.re)];
+      if (found.length > r.max) {
+        issues.push({ level: r.max === 0 ? 'bad' : 'warn', title: `${r.name} — ${found.length}회`, fix: r.fix, ex: [...new Set(found.map(m => m[0]))].slice(0, 4).join(' · ') });
+        found.forEach(m => marks.push([m.index, m.index + m[0].length]));
+      }
+    });
+
+    const sents = sentences(text);
+    // 같은 어미 3연속 (서술문만)
+    const narr = sents.filter(s => !isDialogue(s));
+    let runs = [], run = [narr[0]];
+    for (let i = 1; i < narr.length; i++) {
+      if (ending(narr[i]) && ending(narr[i]) === ending(narr[i - 1])) run.push(narr[i]);
+      else { if (run.length >= 3) runs.push(run); run = [narr[i]]; }
+    }
+    if (run.length >= 3) runs.push(run);
+    if (runs.length) issues.push({ level: 'warn', title: `같은 어미 3연속 — ${runs.length}곳`, fix: '~었다, ~다, ~지, 명사형 종결을 섞습니다', ex: runs.slice(0, 3).map(r => `"…${ending(r[0])}" ×${r.length}: ${r[0].slice(0, 24)}…`).join('<br>'), raw: true });
+
+    // 접속사로 시작하는 문장 연속
+    let conj = 0;
+    for (let i = 1; i < sents.length; i++) if (/^(그리고|그러나|하지만|그런데)/.test(sents[i]) && /^(그리고|그러나|하지만|그런데)/.test(sents[i - 1])) conj++;
+    if (conj) issues.push({ level: 'warn', title: `접속사로 시작하는 문장 연속 — ${conj}곳`, fix: '접속사를 지우고 문장 순서로 연결합니다' });
+
+    // 문단 길이
+    const longParas = text.split(/\n\s*\n|\n/).filter(p => p.trim() && !isDialogue(p) && sentences(p).length > 3);
+    if (longParas.length) issues.push({ level: 'warn', title: `4문장 이상인 문단 — ${longParas.length}개`, fix: '문단은 1~3문장으로 끊습니다 (모바일 기준)', ex: esc(longParas[0].slice(0, 40)) + '…', raw: true });
+
+    // 긴 대사
+    const longDia = (text.match(/["“][^"”]*["”]/g) || []).filter(d => sentences(d.slice(1, -1)).length > 3);
+    if (longDia.length) issues.push({ level: 'warn', title: `4문장 이상인 대사 — ${longDia.length}개`, fix: '한 대사는 3문장 이하로, 설정 설명은 나눕니다', ex: esc(longDia[0].slice(0, 40)) + '…', raw: true });
+
+    // 같은 길이 문장 4연속 (±20%)
+    let same = 0, streak = 1;
+    for (let i = 1; i < narr.length; i++) {
+      const a = narr[i - 1].length, b = narr[i].length;
+      if (Math.abs(a - b) <= Math.max(a, b) * 0.2) { streak++; if (streak === 4) same++; } else streak = 1;
+    }
+    if (same) issues.push({ level: 'warn', title: `비슷한 길이 문장 4연속 — ${same}곳`, fix: '짧은 문장과 긴 문장을 섞습니다' });
+
+    // 마지막 문장
+    const last = sents[sents.length - 1] || '';
+    if (/(것이다|것이었다|시작이었다|몰랐다|뿐이었다)[.!?]?$/.test(last)) issues.push({ level: 'warn', title: '마지막 문장이 감상·예고형으로 보입니다', fix: '행동, 대사, 새로운 정보로 끝냅니다', ex: esc(last.slice(-50)), raw: true });
+
+    $('cIssues').textContent = issues.length;
+    $('issueList').innerHTML = issues.length ? issues.map(it => `<li><span class="pill ${it.level}">${it.level === 'bad' ? '금지' : '주의'}</span> <strong>${esc(it.title)}</strong><div class="fix">→ ${esc(it.fix)}</div>${it.ex ? `<div class="ex">${it.raw ? it.ex : esc(it.ex)}</div>` : ''}</li>`).join('')
+      : '<li><span class="pill ok">통과</span> 기계적으로 잡히는 항목이 없습니다. 말투·호칭이 인물표와 맞는지, 마지막 장면이 다음 회차를 궁금하게 만드는지는 직접 확인하세요.</li>';
+
+    // 미리보기 강조
+    marks.sort((a, b) => a[0] - b[0]);
+    let html = '', pos = 0;
+    marks.forEach(([s, e]) => { if (s < pos) return; html += esc(text.slice(pos, s)) + '<mark>' + esc(text.slice(s, e)) + '</mark>'; pos = e; });
+    $('checkPreview').innerHTML = html + esc(text.slice(pos));
+  }
+  $('runCheck').onclick = runCheck;
+  $('clearCheck').onclick = () => { $('checkText').value = ''; $('checkOut').hidden = true; };
+
+  // ---------- 연속성 점검 ----------
+  const CONT_PH = '[최근 10화 원고를 붙여 넣습니다.]';
+  const contPrompt = () => (raw.cont || '').replace(CONT_PH, $('contText').value.trim() || CONT_PH);
+  function renderCont() {
+    const v = $('contText').value;
+    $('contCount').textContent = v ? `공백 포함 ${fmt(v.length)}자` : '';
+    $('contPrompt').textContent = contPrompt();
+  }
+  $('contText').oninput = renderCont;
+  $('contLoad').onclick = () => {
+    const eps = S.episodes.filter(e => e.text).slice(-10);
+    if (!eps.length) { toast('보관된 원고가 없습니다'); return; }
+    $('contText').value = eps.map(e => `## ${e.n}화\n\n${e.text.trim()}`).join('\n\n***\n\n');
+    renderCont(); toast(`${eps[0].n}~${eps[eps.length - 1].n}화 원고를 불러왔습니다`);
+  };
+  $('copyCont').onclick = () => copy(contPrompt(), '연속성 점검 프롬프트를 복사했습니다');
+  $('contMark').onclick = () => { S.lastContAt = S.next - 1; save(); refresh(); toast(`${S.lastContAt}화까지 점검 완료로 표시했습니다`); };
+
+  // ---------- 설정 문서 ----------
+  function renderDocTabs() {
+    $('docTabs').innerHTML = DOCS.map(d => { const v = (S.docs[d.id] || '').trim(); const f = v && v !== LOG_HEADER.trim();
+      return `<button data-doc="${d.id}" class="${S.currentDoc === d.id ? 'active' : ''}">${d.id.replace('.md', '')}${f ? '<span class="dot"></span>' : ''}</button>`; }).join('');
+    $('docTabs').querySelectorAll('button').forEach(b => b.onclick = () => { S.currentDoc = b.dataset.doc; save(); renderDocTabs(); loadDoc(); });
+  }
+  function loadDoc() {
+    const d = DOCS.find(x => x.id === S.currentDoc);
+    $('docName').textContent = d.id; $('docDesc').textContent = d.desc;
+    $('docEditor').value = S.docs[d.id] || ''; $('docSaved').textContent = '';
+    $('logAppendCard').hidden = d.id !== '15_회차로그.md';
+  }
+  let saveT;
+  $('docEditor').oninput = () => {
+    S.docs[S.currentDoc] = $('docEditor').value; $('docSaved').textContent = '저장 중…';
+    clearTimeout(saveT); saveT = setTimeout(() => { save(); $('docSaved').textContent = '저장됨'; renderDocTabs(); refreshCounts(); }, 400);
+  };
+  function refreshCounts() { const f = docsFilled(); $('statDocs').textContent = `${f} / 6`; $('setupBadge').hidden = f === 6; $('setupBadge').textContent = `${f}/6`; }
+  $('docCopy').onclick = () => copy($('docEditor').value);
+  $('docDl').onclick = () => download(S.currentDoc, $('docEditor').value);
+  $('logAppend').onclick = () => {
+    let row = $('logRow').value.trim(); if (!row) return;
+    row = row.replace(/^```\w*|```$/g, '').trim();
+    const cur = (S.docs['15_회차로그.md'] || LOG_HEADER).replace(/\s*$/, '\n');
+    S.docs['15_회차로그.md'] = cur + row + '\n'; save(); $('logRow').value = ''; loadDoc(); renderDocTabs(); toast('회차 로그에 추가했습니다');
+  };
+  $('docDlAll').onclick = () => download('설정문서_합본.md', DOCS.map(d => `<!-- ${d.id} -->\n${(S.docs[d.id] || '').trim()}\n`).join('\n---\n\n'));
+  $('exportAll').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
+    a.download = `웹소설_백업_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  };
+  $('importAllBtn').onclick = () => $('importAll').click();
+  $('importAll').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const d = JSON.parse(await f.text()); if (!d.docs) throw 0; S = Object.assign(defaults(), d); save(); loadDoc(); refresh(); toast('백업을 불러왔습니다'); }
+    catch { alert('올바른 백업 파일이 아닙니다.'); }
+    e.target.value = '';
+  };
+  $('resetAll').onclick = () => {
+    if (!confirm('설정 문서, 회차 기록, 진행 상황을 모두 지웁니다. 먼저 백업을 받아 두는 것을 권합니다. 계속할까요?')) return;
+    S = defaults(); save(); loadDoc(); refresh(); toast('초기화했습니다');
+  };
+
+  // ---------- 셋업 결과 일괄 가져오기 ----------
+  $('bulkImport').onclick = () => {
+    const text = $('bulkPaste').value; const found = [];
+    const blocks = text.split(/^```.*$/m);
+    const chunks = blocks.length > 2 ? blocks.filter((_, i) => i % 2 === 1) : [text];
+    chunks.forEach(chunk => {
+      const re = /^\s*(?:#+\s*)?(?:파일명\s*[:：]\s*)?`?(1[0-5]_[^\s`]+?\.md)`?\s*$/gm;
+      const heads = [...chunk.matchAll(re)];
+      heads.forEach((h, i) => {
+        const id = DOCS.find(d => d.id === h[1])?.id; if (!id) return;
+        const body = chunk.slice(h.index + h[0].length, heads[i + 1] ? heads[i + 1].index : undefined).replace(/^\s*\n/, '').trimEnd();
+        S.docs[id] = body + '\n'; found.push(id);
+      });
+    });
+    save();
+    $('bulkResult').textContent = found.length ? `${found.length}개 저장: ${found.map(x => x.slice(0, 2)).join(', ')}` : '파일명(10_~15_…md)을 찾지 못했습니다. 각 블록 첫 줄에 파일명이 있는지 확인하세요.';
+    if (found.length) { S.currentDoc = found[0]; save(); loadDoc(); refresh(); toast('설정 문서로 저장했습니다'); }
+  };
+
+  // ---------- 기준 문서 ----------
+  const REF_KEYS = ['framework', 'style', 'setup', 'write', 'record', 'cont'];
+  function renderRef() {
+    $('refTabs').innerHTML = REF_KEYS.map(k => `<button data-ref="${k}" class="${S.currentRef === k ? 'active' : ''}">${FILES[k].label}</button>`).join('');
+    $('refTabs').querySelectorAll('button').forEach(b => b.onclick = () => { S.currentRef = b.dataset.ref; save(); renderRef(); });
+    $('refBody').innerHTML = md(raw[S.currentRef] || '불러오는 중…');
+  }
+  $('refCopy').onclick = () => copy(raw[S.currentRef] || '');
+  $('refDl').onclick = () => download(FILES[S.currentRef].path, raw[S.currentRef] || '');
+  document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => {
+    const k = Object.keys(FILES).find(k => FILES[k].path === b.dataset.dl); download(b.dataset.dl, raw[k] || '');
+  });
+  document.querySelectorAll('[data-copy-file]').forEach(b => b.onclick = () => {
+    const k = Object.keys(FILES).find(k => FILES[k].path === b.dataset.copyFile); copy(raw[k] || '', '셋업 프롬프트를 복사했습니다');
+  });
+
+  // ---------- 시작 ----------
+  async function loadFiles() {
+    await Promise.all(Object.entries(FILES).map(async ([k, f]) => {
+      try { const r = await fetch(f.path); if (!r.ok) throw 0; raw[k] = await r.text(); }
+      catch { raw[k] = `(${f.path}를 불러오지 못했습니다. 저장소 루트에서 npm start로 실행했는지 확인하세요.)`; }
+    }));
+    document.querySelectorAll('pre[data-file]').forEach(p => { const k = Object.keys(FILES).find(k => FILES[k].path === p.dataset.file); p.textContent = raw[k]; });
+    $('guideBody').innerHTML = md(raw.readme);
+    renderRef(); refresh();
+  }
+  loadDoc();
+  { const h = (location.hash || '').slice(1); go(document.getElementById(h) && document.querySelector('main section#' + h) ? h : 'home'); }
+  if (location.protocol === 'file:') document.querySelector('main').insertAdjacentHTML('afterbegin', '<div class="notice warn">파일을 직접 열면 문서를 불러오지 못합니다. 저장소 폴더에서 <code>npm start</code>를 실행한 뒤 http://localhost:3000 으로 접속하세요.</div>');
+  loadFiles();
+})();
+</script>
+</body>
+</html>
