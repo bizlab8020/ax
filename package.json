@@ -1,6 +1,6 @@
 {
   "scripts": {
     "start": "node index.js",
-    "build": "node build.js"
+    "build": "node smartstore-ebook/_제작소스/도구/embed_app.js && python3 smartstore-ebook/_제작소스/도구/build_ebook.py && node smartstore-ebook/_제작소스/도구/print_pdf.js && python3 smartstore-ebook/_제작소스/도구/make_preview.py"
   }
 }
