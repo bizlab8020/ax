@@ -8,7 +8,11 @@ const HTML = path.join(DIR, '연재작업실.html');
 const FILES = [
   '00_먼저읽어주세요.md', '01_장르기준서.md', '02_문체규칙.md', '03_기획인터뷰_프롬프트.md',
   '04_회차집필_프롬프트.md', '05_기록정리_프롬프트.md', '06_연속성점검_프롬프트.md', '07_작품소개글_프롬프트.md',
-].map(f => '작업파일/' + f);
+  '08_장르모듈.md', '09_표지이미지_프롬프트.md', '10_투고기획서_프롬프트.md',
+].map(f => '작업파일/' + f).concat([
+  '10_작품기획서.md', '11_세계관바이블.md', '12_능력시스템규칙.md', '13_인물표.md',
+  '14_플롯과아웃라인.md', '15_회차로그.md', '1화_원고.md',
+].map(f => '예시작품/' + f));
 
 const blocks = FILES.map(f => {
   const text = fs.readFileSync(path.join(DIR, f), 'utf8').replace(/<\/script/gi, '<\\/script');
